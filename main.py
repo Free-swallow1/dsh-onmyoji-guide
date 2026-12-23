@@ -257,18 +257,22 @@ class YYSPlugin(Star):
         conf = None
         if isinstance(extra, tuple) and extra and isinstance(extra[0], (int, float)):
             conf = float(extra[0])
+        if typ in ("式神", "御魂") and item is not None and (conf is None or conf >= 0.65):
+            card = self.kb.card_path("char" if typ == "式神" else "soul", item["id"])
+            if card:
+                return "", [card]
         if typ == "式神" and item is not None:
             head = "【识别】%s（%s，%s）" % (item["name"], item.get("rarity") or "", source)
             if conf is not None and conf < 0.65:
                 head = "【看图】看着像%s（%s，置信度约%.0f%%）" % (item["name"], source, conf * 100)
             reply = head + "\n" + self.kb.char_card(item)
             reply += "\n需要完整技能或更细的配装，直接问我。"
-            return self._truncate(reply)
+            return self._truncate(reply), []
         if typ == "御魂" and item is not None:
             head = "【识别】%s（%s）" % (item["name"], source)
             if conf is not None and conf < 0.65:
                 head = "【看图】看着像%s（%s，置信度约%.0f%%）" % (item["name"], source, conf * 100)
-            return self._truncate(head + "\n" + self.kb.soul_text(item))
+            return self._truncate(head + "\n" + self.kb.soul_text(item)), []
         # 未识别：交给 LLM 看图回答
         note = "识别结果：%s（%s）" % (name, typ) if name else "未能确定具体式神/御魂。"
         if ocr:
@@ -281,8 +285,8 @@ class YYSPlugin(Star):
             image_urls=[yys_vision.to_data_uri(img_bytes)],
         )
         if ans:
-            return self._truncate("【看图】" + note + "\n" + ans)
-        return "这张图我没认出来。可以发清楚一点的式神录/御魂截图，或者直接打名字问我。"
+            return self._truncate("【看图】" + note + "\n" + ans), []
+        return "这张图我没认出来。可以发清楚一点的式神录/御魂截图，或者直接打名字问我。", []
 
     # ---------------- 文本回复 ----------------
     def _match_reply(self, text):
